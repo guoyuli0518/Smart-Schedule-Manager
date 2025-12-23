@@ -1,0 +1,6 @@
+{
+    "parser_url": "https://gemini.google.com/gem/your_parser_id",
+    "scheduler_url": "https://gemini.google.com/gem/your_scheduler_id",
+    "semester_start_date": "2025-09-01",
+    "user_data_dir": "./user_data"
+}

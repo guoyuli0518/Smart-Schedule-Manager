@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Logs
+*.log
+agent_log.txt
+backend_debug.log
+debug_*.txt
+
+# Project specific
+user_data/
+data/*.json
+!data/config.example.json
+data/exports/
+data/plans/
+data/*.png
+debug_*.png
+
+# OS
+.DS_Store
+Thumbs.db

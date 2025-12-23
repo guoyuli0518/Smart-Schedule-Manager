@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Schedule Manager</title>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <!-- Google Fonts for premium look -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="logo">Self-Schedule</div>
+            <ul class="nav-links">
+                <li class="active" onclick="showTab('setup')">
+                    <span class="icon">⚙️</span> 设置与解析
+                </li>
+                <li onclick="showTab('tasks')">
+                    <span class="icon">📝</span> 任务录入
+                </li>
+                <li onclick="showTab('result')">
+                    <span class="icon">📅</span> 最终规划
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="content">
+
+            <!-- Tab 1: Setup & Parser -->
+            <div id="setup" class="tab-content active">
+                <header>
+                    <h1>初始化设置</h1>
+                    <p>配置 Gemini Gems 链接并上传课程表。</p>
+                </header>
+
+                <div class="card glass-panel">
+                    <h2>Gemini 配置</h2>
+                    <div class="input-group">
+                        <label>Schedule Parser URL</label>
+                        <input type="text" id="gem-parser-url" placeholder="https://gemini.google.com/app/gems/...">
+                    </div>
+                    <div class="input-group">
+                        <label>Task Scheduler URL</label>
+                        <input type="text" id="gem-scheduler-url" placeholder="https://gemini.google.com/app/gems/...">
+                    </div>
+                    <div class="input-group">
+                        <label>学期开始日期 (第一周周一)</label>
+                        <input type="date" id="semester-start-date" class="premium-input">
+                    </div>
+                    <!-- Target Week auto-calculated now -->
+                    <button class="btn-primary" onclick="saveConfig()">保存配置</button>
+                    <button class="btn-outline" onclick="testConnection()"
+                        style="margin-top: 10px; border: 1px solid var(--accent-color); color: var(--accent-color); background: transparent; padding: 12px 20px; border-radius: 8px; cursor: pointer; display: block; width: 100%;">测试连接
+                        (Debug)</button>
+                </div>
+
+                <div class="card glass-panel" id="periods-config-card">
+                    <h2>时间区间设置</h2>
+                    <p style="font-size: 0.8em; opacity: 0.7; margin-bottom: 10px;">定义每一节课对应的起止时间 (格式: HH:MM-HH:MM)</p>
+                    <table class="config-table" id="periods-table"
+                        style="width: 100%; border-collapse: collapse; margin-top: 10px;">
+                        <thead>
+                            <tr style="text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                                <th style="padding: 8px;">节次名称</th>
+                                <th style="padding: 8px;">时间范围</th>
+                                <th style="padding: 8px; text-align: center;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="periods-config-body">
+                            <!-- Injected by JS -->
+                        </tbody>
+                    </table>
+                    <button class="btn-outline" onclick="addPeriod()"
+                        style="margin-top: 10px; width: auto; padding: 5px 15px; font-size: 13px; border-color: rgba(255,255,255,0.2);">＋
+                        添加节次</button>
+                    <button class="btn-primary" onclick="savePeriods()" style="margin-top: 15px;">保存时间设置</button>
+                    <button class="btn-outline" onclick="loadPeriods()"
+                        style="margin-top: 10px; border: 1px solid var(--accent-color); color: var(--accent-color); background: transparent; padding: 12px 20px; border-radius: 8px; cursor: pointer; display: block; width: 100%;">恢复默认/刷新</button>
+                </div>
+
+                <div class="card glass-panel">
+                    <h2>上传课程表</h2>
+                    <div class="upload-area" id="drop-zone">
+                        <p>点击或拖拽上传图片</p>
+                        <input type="file" id="schedule-file" accept="image/*" hidden>
+                        <img id="img-preview" class="image-preview hidden">
+                    </div>
+                    <button class="btn-primary" id="btn-upload-process" onclick="uploadAndParse()">开始解析</button>
+
+                    <div id="parse-status" class="status-box hidden">
+                        <div class="loader hidden"></div>
+                        <p id="parse-msg"></p>
+                    </div>
+
+                    <div id="schedule-preview" class="json-preview hidden"></div>
+                </div>
+            </div>
+
+            <!-- Tab 2: Task Entry -->
+            <div id="tasks" class="tab-content">
+                <header>
+                    <h1>任务清单</h1>
+                    <p>添加本周需要完成的所有任务。</p>
+                </header>
+
+                <div class="card glass-panel">
+                    <div class="task-input-row" style="flex-wrap: wrap; align-items: flex-end;">
+                        <div class="row-input-group" style="flex: 2; min-width: 200px;">
+                            <small class="input-tag">任务名称</small>
+                            <input type="text" id="new-task-name" class="premium-input" placeholder="例如：数学作业">
+                        </div>
+
+                        <div class="row-input-group" style="flex: 1; min-width: 100px;">
+                            <small class="input-tag">预计完成时间</small>
+                            <input type="text" id="new-task-duration" class="premium-input" placeholder="例如：2h">
+                        </div>
+
+                        <div class="row-input-group" style="flex: 1; min-width: 130px;">
+                            <small class="input-tag">任务最晚完成日期</small>
+                            <input type="date" id="new-task-deadline" class="premium-input">
+                        </div>
+
+                        <div class="row-input-group" style="flex: 1; min-width: 100px;">
+                            <small class="input-tag">重复性</small>
+                            <select id="new-task-repeat" class="premium-input" onchange="toggleEndRepeat()">
+                                <option value="None">不重复</option>
+                                <option value="Daily">每天</option>
+                                <option value="Weekly">每周</option>
+                            </select>
+                        </div>
+
+                        <div id="end-repeat-container" class="hidden" style="flex: 1; min-width: 130px;">
+                            <div class="row-input-group">
+                                <small class="input-tag">重复结束日期</small>
+                                <input type="date" id="new-task-end-repeat" class="premium-input">
+                            </div>
+                        </div>
+                        <button class="btn-icon" onclick="addTask()">＋</button>
+                    </div>
+
+                    <ul id="task-list" class="task-list">
+                        <!-- Tasks go here -->
+                    </ul>
+
+                    <div class="actions"
+                        style="display: flex; gap: 10px; align-items: center; margin-top: 15px; justify-content: flex-end;">
+                        <button class="btn-success" onclick="generatePlan()">生成规划 →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 3: Result -->
+            <div id="result" class="tab-content">
+                <header style="display: flex; justify-content: space-between; align-items: flex-start;">
+                    <div>
+                        <h1>智能时间规划</h1>
+                        <p>由 Gemini 生成的最佳时间表。</p>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn-outline" onclick="downloadScheduleJSON()"
+                            style="width: auto; padding: 8px 15px; font-size: 13px;">导出 JSON</button>
+                        <button class="btn-primary" onclick="saveScheduleAsImage()"
+                            style="width: auto; padding: 8px 15px; font-size: 13px; margin-top: 0;">保存图片</button>
+                    </div>
+                </header>
+
+
+                <div class="card glass-panel" id="calendar-view" style="overflow-x: auto;">
+                    <table class="calendar-table">
+                        <thead>
+                            <tr id="calendar-header">
+                                <th>时间 (周)</th>
+                                <th>周一</th>
+                                <th>周二</th>
+                                <th>周三</th>
+                                <th>周四</th>
+                                <th>周五</th>
+                                <th>周六</th>
+                                <th>周日</th>
+                            </tr>
+                        </thead>
+                        <tbody id="calendar-body">
+                            <!-- Injected by JS -->
+                        </tbody>
+                    </table>
+                    <p class="placeholder-text" id="calendar-placeholder">请在“任务录入”页点击生成。</p>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
